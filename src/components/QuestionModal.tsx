@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Question } from "@/data/questions";
-import { X, Eye, Check, XCircle } from "lucide-react";
+import { X, Eye, Check, XCircle, ArrowRight } from "lucide-react";
 
 interface QuestionModalProps {
   question: Question;
@@ -10,6 +10,18 @@ interface QuestionModalProps {
 
 export function QuestionModal({ question, onAnswer, onClose }: QuestionModalProps) {
   const [showAnswer, setShowAnswer] = useState(false);
+  const [selectedKey, setSelectedKey] = useState<string | null>(null);
+
+  const isMultipla = question.tipo === "multipla_escolha" || question.tipo === "multipla_escolha_multipla";
+  const corretas = question.respostas_corretas || (question.resposta_correta ? [question.resposta_correta] : []);
+
+  const handleSelectAlternativa = (key: string) => {
+    if (selectedKey) return; // already answered
+    setSelectedKey(key);
+    setShowAnswer(true);
+  };
+
+  const isCorrectAnswer = selectedKey ? corretas.includes(selectedKey) : false;
 
   const renderConversao = () => {
     if (!question.itens) return null;
@@ -35,25 +47,37 @@ export function QuestionModal({ question, onAnswer, onClose }: QuestionModalProp
   const renderMultipla = () => {
     if (!question.alternativas) return null;
     const entries = Object.entries(question.alternativas);
-    const corretas = question.respostas_corretas || (question.resposta_correta ? [question.resposta_correta] : []);
 
     return (
       <div className="space-y-2">
         {entries.map(([key, value]) => {
           const isCorrect = corretas.includes(key);
+          const isSelected = selectedKey === key;
+          const answered = selectedKey !== null;
+
+          let classes = "p-3 rounded-lg text-sm border transition-all duration-300 ";
+          if (!answered) {
+            classes += "border-border/50 text-foreground cursor-pointer hover:border-accent/50 hover:bg-accent/5";
+          } else if (isCorrect) {
+            classes += "border-success/50 bg-success/10 text-success";
+          } else if (isSelected && !isCorrect) {
+            classes += "border-destructive/50 bg-destructive/10 text-destructive";
+          } else {
+            classes += "border-border/30 text-muted-foreground opacity-50";
+          }
+
           return (
             <div
               key={key}
-              className={`p-3 rounded-lg text-sm border transition-colors ${
-                showAnswer && isCorrect
-                  ? "border-success/50 bg-success/10 text-success"
-                  : showAnswer && !isCorrect
-                  ? "border-border/30 text-muted-foreground"
-                  : "border-border/50 text-foreground"
-              }`}
+              onClick={() => handleSelectAlternativa(key)}
+              className={classes}
             >
-              <span className="font-semibold text-accent mr-2">{key})</span>
-              {value}
+              <div className="flex items-center gap-2">
+                <span className="font-semibold text-accent mr-1">{key})</span>
+                <span className="flex-1">{value}</span>
+                {answered && isCorrect && <Check className="w-4 h-4 text-success shrink-0" />}
+                {answered && isSelected && !isCorrect && <XCircle className="w-4 h-4 text-destructive shrink-0" />}
+              </div>
             </div>
           );
         })}
@@ -88,8 +112,22 @@ export function QuestionModal({ question, onAnswer, onClose }: QuestionModalProp
           {question.enunciado}
         </p>
 
+        {/* Instrução para múltipla escolha */}
+        {isMultipla && !selectedKey && (
+          <p className="text-xs text-muted-foreground italic">Clique na alternativa que você acredita ser correta</p>
+        )}
+
         {/* Conteúdo */}
         {question.tipo === "conversao_numerica" ? renderConversao() : renderMultipla()}
+
+        {/* Feedback */}
+        {isMultipla && selectedKey && (
+          <div className={`p-3 rounded-lg border ${isCorrectAnswer ? "bg-success/10 border-success/30" : "bg-destructive/10 border-destructive/30"}`}>
+            <p className={`text-sm font-medium ${isCorrectAnswer ? "text-success" : "text-destructive"}`}>
+              {isCorrectAnswer ? "✅ Resposta correta!" : `❌ Resposta incorreta! A correta era: ${corretas.join(", ")}`}
+            </p>
+          </div>
+        )}
 
         {/* Explicação */}
         {showAnswer && question.explicacao && (
@@ -103,31 +141,44 @@ export function QuestionModal({ question, onAnswer, onClose }: QuestionModalProp
 
         {/* Actions */}
         <div className="flex gap-3 pt-2">
-          {!showAnswer ? (
-            <button
-              onClick={() => setShowAnswer(true)}
-              className="flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-lg bg-accent/10 border border-accent/30 text-accent hover:bg-accent/20 transition-colors font-medium"
-            >
-              <Eye className="w-4 h-4" />
-              Ver Resposta
-            </button>
+          {isMultipla ? (
+            selectedKey ? (
+              <button
+                onClick={() => onAnswer(isCorrectAnswer)}
+                className="flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-lg bg-accent/10 border border-accent/30 text-accent hover:bg-accent/20 transition-colors font-medium"
+              >
+                <ArrowRight className="w-4 h-4" />
+                Continuar
+              </button>
+            ) : null
           ) : (
-            <>
+            /* Conversão: mantém o fluxo original */
+            !showAnswer ? (
               <button
-                onClick={() => onAnswer(true)}
-                className="flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-lg bg-success/10 border border-success/30 text-success hover:bg-success/20 transition-colors font-medium"
+                onClick={() => setShowAnswer(true)}
+                className="flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-lg bg-accent/10 border border-accent/30 text-accent hover:bg-accent/20 transition-colors font-medium"
               >
-                <Check className="w-4 h-4" />
-                Acertei
+                <Eye className="w-4 h-4" />
+                Ver Resposta
               </button>
-              <button
-                onClick={() => onAnswer(false)}
-                className="flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-lg bg-destructive/10 border border-destructive/30 text-destructive hover:bg-destructive/20 transition-colors font-medium"
-              >
-                <XCircle className="w-4 h-4" />
-                Errei
-              </button>
-            </>
+            ) : (
+              <>
+                <button
+                  onClick={() => onAnswer(true)}
+                  className="flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-lg bg-success/10 border border-success/30 text-success hover:bg-success/20 transition-colors font-medium"
+                >
+                  <Check className="w-4 h-4" />
+                  Acertei
+                </button>
+                <button
+                  onClick={() => onAnswer(false)}
+                  className="flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-lg bg-destructive/10 border border-destructive/30 text-destructive hover:bg-destructive/20 transition-colors font-medium"
+                >
+                  <XCircle className="w-4 h-4" />
+                  Errei
+                </button>
+              </>
+            )
           )}
         </div>
       </div>
