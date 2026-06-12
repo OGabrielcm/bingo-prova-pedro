@@ -139,6 +139,7 @@ export function useBingoGame() {
   return {
     currentRound: state.currentRound,
     totalRounds: TOTAL_ROUNDS,
+    totalQuestions: questions.length,
     currentRoundQuestions: state.currentRoundQuestions,
     roundAnswered: state.roundAnswered,
     questionsRemaining: Math.max(0, questionsRemaining),

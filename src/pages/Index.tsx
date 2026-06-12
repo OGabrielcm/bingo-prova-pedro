@@ -58,7 +58,7 @@ export default function Index() {
             <div className="flex items-center gap-1.5">
               <Zap className="w-3.5 h-3.5 text-warning" />
               <span className="text-muted-foreground">
-                Restantes: <span className="text-foreground font-semibold">{game.questionsRemaining}</span>/50
+                Restantes: <span className="text-foreground font-semibold">{game.questionsRemaining}</span>/{game.totalQuestions}
               </span>
             </div>
           </div>
@@ -79,7 +79,7 @@ export default function Index() {
             <div
               className="h-full rounded-full bg-gradient-to-r from-success to-accent transition-all duration-500"
               style={{
-                width: `${((50 - game.questionsRemaining) / 50) * 100}%`,
+                width: `${((game.totalQuestions - game.questionsRemaining) / game.totalQuestions) * 100}%`,
               }}
             />
           </div>
