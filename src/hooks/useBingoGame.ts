@@ -1,10 +1,9 @@
 import { useState, useCallback, useEffect } from "react";
 import { questions, Question } from "@/data/questions";
 
-const STORAGE_KEY = "redes-bingo-state";
-const TOTAL_QUESTIONS = 50;
+const STORAGE_KEY = `redes-bingo-state-v${questions.length}`;
 const QUESTIONS_PER_ROUND = 10;
-const TOTAL_ROUNDS = 5;
+const TOTAL_ROUNDS = Math.ceil(questions.length / QUESTIONS_PER_ROUND);
 
 interface GameState {
   answeredInCycle: number[];
@@ -101,7 +100,7 @@ export function useBingoGame() {
         ...prev.currentRoundQuestions,
       ];
 
-      if (newAnswered.length >= TOTAL_QUESTIONS) {
+      if (newAnswered.length >= questions.length) {
         // Cycle complete, reset
         const picked = pickRoundQuestions([]);
         return {
@@ -135,7 +134,7 @@ export function useBingoGame() {
   }, []);
 
   const questionsRemaining =
-    TOTAL_QUESTIONS - state.answeredInCycle.length - Object.keys(state.roundAnswered).length;
+    questions.length - state.answeredInCycle.length - Object.keys(state.roundAnswered).length;
 
   return {
     currentRound: state.currentRound,
@@ -148,7 +147,7 @@ export function useBingoGame() {
     cyclesCompleted: state.cyclesCompleted,
     isRoundComplete,
     isCycleComplete:
-      state.answeredInCycle.length + QUESTIONS_PER_ROUND >= TOTAL_QUESTIONS &&
+      state.answeredInCycle.length + QUESTIONS_PER_ROUND >= questions.length &&
       isRoundComplete,
     getQuestion,
     answerQuestion,
